@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>담보/신용 대출한도 계산기 | Shinhan Bank</title>
+  <style>
+    :root {
+      /* Shinhan CI - Bright */
+      --bg:#f3f7ff;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#64748b;
+      --line:#dbe4f3;
+      --accent:#2f7cff;     /* Shinhan Blue (bright) */
+      --good:#00b8a9;       /* Shinhan Mint */
+      --warn:#facc15;
+      --bad:#ef4444;
+    }
+    body {
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, 'Noto Sans KR', sans-serif;
+      background:linear-gradient(180deg, #f6f9ff, #eef4ff);
+      color:var(--text);
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 22px; margin: 8px 0 4px; }
+    .sub { color: var(--muted); margin: 0; font-size: 13px; line-height:1.5; }
+    .grid { display:grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 860px) { .grid { grid-template-columns: 1.05fr 0.95fr; } }
+    .card {
+      background: var(--card);
+      border:1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(15,23,42,.08);
+      padding: 16px;
+    }
+    .row { display:grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 560px) { .row { grid-template-columns: 1fr 1fr; } }
+    label { display:block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    input, select {
+      width:100%; box-sizing:border-box; padding: 12px 12px;
+      border-radius: 12px; border:1px solid var(--line);
+      background:#ffffff; color:var(--text); outline:none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(47,124,255,.18);
+    }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+    .results { display:grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .pill {
+      display:flex; justify-content:space-between; gap: 10px;
+      padding: 12px; border:1px solid var(--line);
+      border-radius: 14px; background:#f8fbff;
+    }
+    .pill b { font-weight: 650; color: var(--accent); }
+    .pill .k { color: var(--muted); font-size: 12px; }
+    .pill .v { font-size: 16px; }
+    .big {
+      padding: 14px; border-radius: 16px; border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(47,124,255,.08), #ffffff);
+    }
+    .big .title { display:flex; align-items:baseline; justify-content:space-between; gap: 8px; }
+    .big .title span { color: var(--muted); font-size: 12px; }
+    .big .num { font-size: 22px; font-weight: 750; margin-top: 8px; color: var(--accent); }
+    .bar {
+      height: 10px; border-radius: 999px;
+      background: #e6edff;
+      overflow:hidden; border: 1px solid #d7e2ff;
+    }
+    .bar > div {
+      height:100%;
+      background: linear-gradient(90deg, var(--good), var(--accent));
+      width: 0%; transition: width .2s ease;
+    }
+    .note { margin-top: 10px; color: var(--muted); font-size: 12px; line-height:1.55; }
+    .footer { margin-top: 16px; color: var(--muted); font-size: 12px; }
+    .brand {
+      display:flex; align-items:center; gap:8px;
+      margin-bottom:6px; color:var(--muted); font-size:12px;
+    }
+    .dot {
+      width:8px; height:8px; border-radius:50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px rgba(47,124,255,.2);
+    }
+  
+    .tabs { display:flex; gap:8px; margin-top:12px; }
+    .tabbtn { flex:1; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#f8fbff; color:var(--muted); cursor:pointer; font-weight:650; }
+    .tabbtn.active { background: rgba(47,124,255,.10); border-color: rgba(47,124,255,.35); color: var(--text); }
+    .panel { margin-top:10px; border:1px solid var(--line); border-radius:14px; padding:12px; background:#ffffff; }
+    .panel[hidden] { display:none; }
+    .mini { font-size:12px; color: var(--muted); line-height:1.55; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#ffffff; cursor:pointer; font-weight:650; color:var(--text); }
+    .btn:hover { border-color: rgba(47,124,255,.35); }
+    table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+    th { text-align:left; font-size:12px; color:var(--muted); font-weight:650; padding:0 6px; }
+    td { padding:0 6px; }
+    .rowbox { display:flex; gap:8px; align-items:center; }
+    .sm { padding:10px 10px; border-radius:12px; border:1px solid var(--line); width:100%; }
+    .iconx { border:1px solid var(--line); background:#fff; width:38px; height:38px; border-radius:12px; cursor:pointer; }
+    .totline { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; border-radius:14px; border:1px solid var(--line); background:#f8fbff; margin-top:10px; }
+    .totline b { color: var(--accent); }
+
+  
+    .shop-toggle {
+      margin-top:10px;
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--line);
+      background:#f8fbff;
+      cursor:pointer;
+      font-weight:650;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .shop-toggle .arrow { transition: transform .2s ease; }
+    .shop-toggle.collapsed .arrow { transform: rotate(-90deg); }
+
+  
+    /* 담보종류 설명 한 줄 표시 */
+    .hint.nowrap { 
+      white-space: nowrap; 
+      line-height: 1.3; 
+    }
+
+  
+    /* 오른쪽 상단 연락처 카드 */
+    
+    
+    
+    .contact-card {
+      background:#ffffff;
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px 16px;
+      box-shadow:0 8px 24px rgba(15,23,42,.08);
+      font-size:13px;
+      line-height:1.6;
+      min-width:240px;
+    }
+    .contact-card .name {
+      font-weight:750;
+      color:var(--accent);
+      margin-bottom:6px;
+    }
+    
+
+  
+    /* 오른쪽 상단 최소 연락처 텍스트 */
+    .top-note {
+      position: absolute;
+      top: 80px;
+      right: calc((100% - 980px)/2 + 16px);
+      font-size: 9px;
+      line-height: 1.4;
+      color: var(--muted);
+      text-align: right;
+      z-index: 10;
+    }
+    .top-note .name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+  
+    /* 저작권·무단복제 경고 문구 */
+    .notice {
+      margin: 0;
+      font-size: 8px;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+
+  
+    /* =========================
+       Mobile-only (mobile-first) overrides
+       ========================= */
+    @media (max-width: 860px) {
+      .wrap { max-width: 720px; padding: 18px 14px 28px; }
+      h1 { font-size: 20px; }
+      .sub { font-size: 14px; }
+      label { font-size: 13px; }
+
+      input, select {
+        padding: 14px 14px;
+        border-radius: 14px;
+        font-size: 16px; /* iOS zoom 방지 */
+      }
+      .hint, .mini, .note, .footer { font-size: 12px; }
+      .tabbtn { padding: 12px 12px; font-size: 14px; }
+      .btn { padding: 12px 12px; font-size: 14px; }
+      .iconx { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+
+      .card { padding: 14px; border-radius: 18px; }
+      .big .num { font-size: 24px; }
+      .pill .v { font-size: 18px; }
+
+      /* 연락처: 모바일에서는 우측상단 absolute 대신 상단 정렬 텍스트로 */
+      .top-note {
+        position: static;
+        margin: 6px 0 8px;
+        font-size: 11px;
+        line-height: 1.35;
+        text-align: right;
+      }
+
+      /* 경고문구: 모바일 가독성 */
+      .notice { font-size: 10px; line-height: 1.3; }
+
+      /* 상단 배너 */
+      .inapp-banner{
+        margin: 8px 0 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(47,124,255,.25);
+        background: rgba(47,124,255,.06);
+      }
+      .inapp-title{ font-size: 13px; font-weight: 700; color: var(--text); }
+      .inapp-sub{ font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+      .inapp-btn{
+        margin-top: 8px;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(47,124,255,.35);
+        background: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="inapp-banner" id="inappBanner" hidden>
+      <div class="inapp-title">모바일에서 입력/계산이 안 되면</div>
+      <div class="inapp-sub">우측 상단 ‘⋮’ 또는 ‘공유’에서 <b>기본 브라우저로 열기</b>를 선택해 주세요.</div>
+      <button type="button" class="inapp-btn" id="hideBanner">확인</button>
+    </div>
+
+    <div class="top-note">
+      <div class="name">김현범 팀장</div>
+      <div>010-8308-8843</div>
+      <div>shinhan718@gmail.com</div>
+      <div>카카오채널 : 신한대출클래스</div>
+    </div>
+
+    <div class="brand"><span class="dot"></span> SHINHAN BANK · Internal Use</div>
+    <h1>담보/신용 대출한도 계산기</h1>
+    <p class="sub">매매가·감정가를 <b>억원 단위</b>로 입력하고, 지역/담보종류/대출비율(LTV)을 선택하면<br/>담보인정가액(차감후) 및 총 한도를 기준으로 <b>담보대출</b>과 <b>신용대출</b>을 자동 분리합니다.</p>
+    <p class="notice">
+      ※ 무단으로 복제, 배포, 전송, 변경할 수 없습니다. 위 내용을 위반할 경우 법적 책임을 질 수 있습니다.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>지역(구)</label>
+            <select id="district"></select>
+            <div class="hint">담보인정비율 표(구별) 기반</div>
+          </div>
+          <div>
+            <label>담보종류</label>
+            <select id="ctype"></select>
+            <div class="hint nowrap">일반상가 / 집합상가 / 일반숙박시설 / 아파트</div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>매매가 (억원)</label>
+            <input id="sale" type="number" min="0" step="0.01" />
+          </div>
+          <div>
+            <label>감정가 (억원)</label>
+            <input id="appraised" type="number" min="0" step="0.01" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label>대출한도(LTV)</label>
+            <input id="ltv" type="number" min="0" max="100" step="0.01" placeholder="예: 80" />
+            <div class="hint">단위: % (예: 80 입력 → 80%)</div>
+          </div>
+          <div>
+            <label>담보인정비율</label>
+            <input id="ratio" type="text" readonly />
+          </div>
+        </div>
+
+        
+        <div style="margin-top:12px">
+          <label>소액보증금 (백만원 단위 입력)</label>
+          <div class="tabs">
+            <button type="button" class="tabbtn active" id="tabShop">상가</button>
+            <button type="button" class="tabbtn" id="tabHouse">주택</button>
+          </div>
+
+          <div class="panel" id="panelShop">
+            <div class="mini">상가 소액보증금 = 각 호수별 <b>max(22, 실제 보증금)</b> 합계 (백만원)</div>
+            <button type="button" class="shop-toggle" id="shopToggle">
+              <span>상가 입력 영역 접기/펼치기</span>
+              <span class="arrow">▾</span>
+            </button>
+            <div id="shopWrap">
+
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:30%">호수/층(메모)</th>
+                  <th style="width:40%">실제 보증금 (백만원)</th>
+                  <th style="width:20%">적용액 (백만원)</th>
+                  <th style="width:10%"></th>
+                </tr>
+              </thead>
+              <tbody id="shopRows"></tbody>
+            </table>
+            <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap">
+              <button type="button" class="btn" id="addShopRow">+ 상가 호수 추가</button>
+              <div class="mini">공실이면 보증금 0 입력 → 22백만원 적용</div>
+            </div>
+            </div>
+          </div>
+
+          <div class="panel" id="panelHouse" hidden>
+            <div class="mini">주택 소액보증금 = 각 세대별 <b>max(방×55, 임차보증금)</b> 합계 (백만원)</div>
+            <button type="button" class="shop-toggle" id="houseToggle" style="margin-top:10px">
+              <span>주택 입력 영역 접기/펼치기</span>
+              <span class="arrow">▾</span>
+            </button>
+            <div id="houseWrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:30%">세대(메모)</th>
+                    <th style="width:18%">방 개수</th>
+                    <th style="width:26%">임차보증금 (백만원)</th>
+                    <th style="width:16%">적용액 (백만원)</th>
+                    <th style="width:10%"></th>
+                  </tr>
+                </thead>
+                <tbody id="houseRows"></tbody>
+              </table>
+
+              <div style="display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap">
+                <button type="button" class="btn" id="addHouseRow">+ 주택 세대 추가</button>
+                <div class="mini">세대별 적용액 = max(방×55, 임차보증금)</div>
+              </div>
+            </div>
+          </div>
+
+
+          <div class="totline">
+            <div class="mini">총 소액보증금</div>
+            <div><b id="smallTotalBm">-</b> <span class="mini">(백만원)</span> · <b id="smallTotalEok">-</b> <span class="mini">(억원)</span></div>
+          </div>
+        </div>
+
+
+        <div class="results">
+          <div class="pill"><div><div class="k">담보인정가액</div><b id="recognizedV" class="v">-</b></div><div class="k">감정가 × 인정비율</div></div>
+          <div class="pill"><div><div class="k">총 대출한도</div><b id="limitV" class="v">-</b></div><div class="k">매매가 × LTV</div></div>
+        </div>
+
+        <div class="footer">※ 단위: 억원 (예: 100 = 100억)</div>
+      </div>
+
+      <div class="card">
+
+        <div class="big" style="margin-bottom:12px">
+          <div class="title">
+            <b>총대출한도</b>
+            <span>매매가 × LTV</span>
+          </div>
+          <div class="num" id="totalLimitRight">-</div>
+          <div class="note">설정한 LTV(%) 기준으로 산출된 총 한도입니다.</div>
+        </div>
+
+        <div class="big">
+          <div class="title">
+            <b>담보인정금액</b>
+            <span>MIN(총한도, 담보인정가액)</span>
+          </div>
+          <div class="num" id="collateralLoan">-</div>
+          <div class="bar"><div id="barFill"></div></div>
+          <div class="note">총 대출한도 중 담보로 커버되는 부분입니다.</div>
+        </div>
+
+        <div class="big" style="margin-top:12px">
+          <div class="title">
+            <b>신용발생금액</b>
+            <span>MAX(0, 총한도 − 담보인정가액)</span>
+          </div>
+          <div class="num" id="creditLoan">-</div>
+          <div class="note">담보인정가액이 총한도보다 작을 때만 발생합니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const DATA = {"종로구": {"아파트": 0.84, "일반상가": 0.74, "집합상가": 0.6, "일반숙박시설": 0.59}, "중구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.55, "일반숙박시설": 0.59}, "용산구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "성동구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.62, "일반숙박시설": 0.59}, "광진구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.64, "일반숙박시설": 0.59}, "동대문구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "중랑구": {"아파트": 0.85, "일반상가": 0.7, "집합상가": 0.63, "일반숙박시설": 0.59}, "성북구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "강북구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.62, "일반숙박시설": 0.59}, "도봉구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.63, "일반숙박시설": 0.59}, "노원구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.65, "일반숙박시설": 0.59}, "은평구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.62, "일반숙박시설": 0.59}, "서대문구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.64, "일반숙박시설": 0.59}, "마포구": {"아파트": 0.84, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "양천구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.65, "일반숙박시설": 0.59}, "강서구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.57, "일반숙박시설": 0.59}, "구로구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.6, "일반숙박시설": 0.59}, "금천구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.65, "일반숙박시설": 0.59}, "영등포구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "동작구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.65, "일반숙박시설": 0.59}, "관악구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.6, "일반숙박시설": 0.59}, "서초구": {"아파트": 0.85, "일반상가": 0.72, "집합상가": 0.65, "일반숙박시설": 0.59}, "강남구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}, "송파구": {"아파트": 0.85, "일반상가": 0.74, "집합상가": 0.65, "일반숙박시설": 0.59}, "강동구": {"아파트": 0.85, "일반상가": 0.75, "집합상가": 0.65, "일반숙박시설": 0.59}};
+  const TYPES = ["일반상가", "집합상가", "일반숙박시설", "아파트"];
+
+  const $ = (id) => document.getElementById(id);
+  const districtEl = $('district');
+  const ctypeEl = $('ctype');
+  const saleEl = $('sale');
+  const appraisedEl = $('appraised');
+  const ltvEl = $('ltv');
+  const ratioEl = $('ratio');
+
+  const tabShop = document.getElementById('tabShop');
+  const tabHouse = document.getElementById('tabHouse');
+  const panelShop = document.getElementById('panelShop');
+  const panelHouse = document.getElementById('panelHouse');
+  const shopRows = document.getElementById('shopRows');
+  const addShopRowBtn = document.getElementById('addShopRow');
+
+  function createShopRow(memo='', deposit='') {
+    const tr = document.createElement('tr');
+
+    const td1 = document.createElement('td');
+    const memoIn = document.createElement('input');
+    memoIn.className = 'sm';
+    memoIn.type = 'text';
+    memoIn.placeholder = '예: 1층';
+    memoIn.value = memo;
+    td1.appendChild(memoIn);
+
+    const td2 = document.createElement('td');
+    const depIn = document.createElement('input');
+    depIn.className = 'sm';
+    depIn.type = 'number';
+    depIn.min = '0';
+    depIn.step = '1';
+    depIn.placeholder = '예: 30 (백만원)';
+    depIn.value = deposit;
+    td2.appendChild(depIn);
+
+    const td3 = document.createElement('td');
+    const applied = document.createElement('input');
+    applied.className = 'sm';
+    applied.type = 'text';
+    applied.readOnly = true;
+    applied.value = '-';
+    td3.appendChild(applied);
+
+    const td4 = document.createElement('td');
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'iconx';
+    del.textContent = '×';
+    td4.appendChild(del);
+
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4);
+
+    function recalcRow() {
+      const v = parseFloat(depIn.value);
+      const appliedBm = Number.isFinite(v) ? Math.max(22, v) : 22;
+      applied.value = fmtBm(appliedBm);
+    }
+    depIn.addEventListener('input', () => { recalcRow(); refresh(); });
+    memoIn.addEventListener('input', () => { /* memo only */ });
+    del.addEventListener('click', () => { tr.remove(); refresh(); });
+
+    recalcRow();
+    return tr;
+  }
+
+  function getShopSmallDepositBm() {
+    let sum = 0;
+    if (!shopRows) return 0;
+    shopRows.querySelectorAll('tr').forEach(tr => {
+      const depIn = tr.querySelector('td:nth-child(2) input');
+      const v = parseFloat(depIn?.value);
+      const applied = Number.isFinite(v) ? Math.max(22, v) : 22;
+      sum += applied;
+    });
+    return sum;
+  }
+
+  function createHouseRow(memo='', rooms='0', deposit='0') {
+    const tr = document.createElement('tr');
+
+    const td1 = document.createElement('td');
+    const memoIn = document.createElement('input');
+    memoIn.className = 'sm';
+    memoIn.type = 'text';
+    memoIn.placeholder = '예: 501호';
+    memoIn.value = memo;
+    td1.appendChild(memoIn);
+
+    const td2 = document.createElement('td');
+    const roomIn = document.createElement('input');
+    roomIn.className = 'sm';
+    roomIn.type = 'number';
+    roomIn.min = '0';
+    roomIn.step = '1';
+    roomIn.placeholder = '예: 3';
+    roomIn.value = rooms;
+    td2.appendChild(roomIn);
+
+    const td3 = document.createElement('td');
+    const depIn = document.createElement('input');
+    depIn.className = 'sm';
+    depIn.type = 'number';
+    depIn.min = '0';
+    depIn.step = '1';
+    depIn.placeholder = '예: 120 (백만원)';
+    depIn.value = deposit;
+    td3.appendChild(depIn);
+
+    const td4 = document.createElement('td');
+    const applied = document.createElement('input');
+    applied.className = 'sm';
+    applied.type = 'text';
+    applied.readOnly = true;
+    applied.value = '-';
+    td4.appendChild(applied);
+
+    const td5 = document.createElement('td');
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'iconx';
+    del.textContent = '×';
+    td5.appendChild(del);
+
+    tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5);
+
+    function recalcRow() {
+      const r = parseFloat(roomIn.value);
+      const d = parseFloat(depIn.value);
+      const byRooms = (Number.isFinite(r) ? r : 0) * 55;
+      const byDeposit = Number.isFinite(d) ? d : 0;
+      const appliedBm = Math.max(byRooms, byDeposit);
+      applied.value = fmtBm(appliedBm);
+    }
+    roomIn.addEventListener('input', () => { recalcRow(); refresh(); });
+    depIn.addEventListener('input', () => { recalcRow(); refresh(); });
+    memoIn.addEventListener('input', () => { /* memo only */ });
+    del.addEventListener('click', () => { tr.remove(); refresh(); });
+
+    recalcRow();
+    return tr;
+  }
+
+  function getHouseSmallDepositBm() {
+    let sum = 0;
+    const houseRows = document.getElementById('houseRows');
+    if (!houseRows) return 0;
+    houseRows.querySelectorAll('tr').forEach(tr => {
+      const roomIn = tr.querySelector('td:nth-child(2) input');
+      const depIn = tr.querySelector('td:nth-child(3) input');
+      const r = parseFloat(roomIn?.value);
+      const d = parseFloat(depIn?.value);
+      const byRooms = (Number.isFinite(r) ? r : 0) * 55;
+      const byDeposit = Number.isFinite(d) ? d : 0;
+      sum += Math.max(byRooms, byDeposit);
+    });
+    return sum;
+  }
+
+
+
+  function fmtEok(n) {
+    if (n === null || n === undefined || Number.isNaN(n)) return '-';
+    const x = Math.round(n * 100) / 100;
+    return x.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '억';
+  }
+  function fmtBm(n){
+    if (n === null || n === undefined || Number.isNaN(n)) return '-';
+    const x = Math.round(n * 100) / 100;
+    return x.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+  }
+
+  function fmtPct(r) {
+    if (r === null || r === undefined || Number.isNaN(r)) return '-';
+    return (r*100).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '%';
+  }
+
+  function refresh() {
+    const dist = districtEl.value;
+    const typ = ctypeEl.value;
+    const sale = parseFloat(saleEl.value);
+    const appraised = parseFloat(appraisedEl.value);
+    const ltvPct = parseFloat(ltvEl.value);
+    const ltv = Number.isFinite(ltvPct) ? (ltvPct / 100) : NaN;
+
+    const ratio = DATA?.[dist]?.[typ];
+    ratioEl.value = fmtPct(ratio);
+
+    const baseRecognized = (appraised >= 0 && ratio) ? (appraised * ratio) : null;
+    const shopBm = getShopSmallDepositBm();
+    const houseBm = getHouseSmallDepositBm();
+    const totalBm = shopBm + houseBm; // 백만원
+    const totalEok = totalBm / 100;   // 억원 (1억=100백만원)
+    const recognized = (baseRecognized !== null) ? Math.max(0, baseRecognized - totalEok) : null;
+
+    // 표시
+    const smallTotalBmEl = document.getElementById('smallTotalBm');
+    const smallTotalEokEl = document.getElementById('smallTotalEok');
+    if (smallTotalBmEl) smallTotalBmEl.textContent = fmtBm(totalBm);
+    if (smallTotalEokEl) smallTotalEokEl.textContent = (Math.round(totalEok*100)/100).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+
+    const limit = (sale >= 0 && Number.isFinite(ltv)) ? (sale * ltv) : null;
+
+    $('recognizedV').textContent = fmtEok(recognized);
+    $('limitV').textContent = fmtEok(limit);
+
+    const totalLimitRightEl = document.getElementById('totalLimitRight');
+    if (totalLimitRightEl) totalLimitRightEl.textContent = fmtEok(limit);
+
+    const collateralLoan = (recognized !== null && limit !== null) ? Math.min(limit, recognized) : null;
+    const creditLoan = (recognized !== null && limit !== null) ? Math.max(0, limit - recognized) : null;
+
+    $('collateralLoan').textContent = fmtEok(collateralLoan);
+    $('creditLoan').textContent = fmtEok(creditLoan);
+
+    let fill = 0;
+    if (collateralLoan !== null && limit > 0) fill = (collateralLoan / limit) * 100;
+    $('barFill').style.width = Math.min(100, fill) + '%';
+  }
+
+  function init() {
+    Object.keys(DATA).forEach(d => {
+      const o=document.createElement('option'); o.value=d; o.textContent=d; districtEl.appendChild(o);
+    });
+    TYPES.forEach(t => {
+      const o=document.createElement('option'); o.value=t; o.textContent=t; ctypeEl.appendChild(o);
+    });
+    districtEl.value='강남구';
+    ctypeEl.value='일반상가';
+    saleEl.value=100;
+    appraisedEl.value=100;
+
+
+
+
+    ltvEl.value = 80;
+    // 소액보증금 UI 초기화
+    if (addShopRowBtn && shopRows) {
+      addShopRowBtn.addEventListener('click', () => {
+        shopRows.appendChild(createShopRow('', '0'));
+        refresh();
+      });
+      // 기본 1줄 제공 (공실 기준)
+      shopRows.appendChild(createShopRow('1층', '0'));
+    }
+
+
+
+    // 주택 소액보증금 UI 초기화 (세대별)
+    const houseRows = document.getElementById('houseRows');
+    const addHouseRowBtn = document.getElementById('addHouseRow');
+    if (addHouseRowBtn && houseRows) {
+      addHouseRowBtn.addEventListener('click', () => {
+        houseRows.appendChild(createHouseRow('', '0', '0'));
+        refresh();
+      });
+      // 기본 1줄 제공
+      houseRows.appendChild(createHouseRow('1세대', '', '0'));
+    }
+
+    // 주택 입력 영역 접기/펼치기 (상가와 동일한 방식)
+    const houseToggle = document.getElementById('houseToggle');
+    const houseWrap = document.getElementById('houseWrap');
+    if (houseToggle && houseWrap) {
+      houseToggle.addEventListener('click', () => {
+        const open = houseWrap.style.display !== 'none';
+        houseWrap.style.display = open ? 'none' : 'block';
+        houseToggle.classList.toggle('collapsed', open);
+      });
+    }
+
+
+    const roomCntEl = document.getElementById('roomCnt');
+    if (roomCntEl) roomCntEl.addEventListener('input', refresh);
+
+    if (tabShop && tabHouse && panelShop && panelHouse) {
+      tabShop.addEventListener('click', () => {
+        tabShop.classList.add('active');
+        tabHouse.classList.remove('active');
+        panelShop.hidden = false;
+        panelHouse.hidden = true;
+      });
+      tabHouse.addEventListener('click', () => {
+        tabHouse.classList.add('active');
+        tabShop.classList.remove('active');
+        panelHouse.hidden = false;
+        panelShop.hidden = true;
+      });
+    }
+
+    ['change','input'].forEach(ev=>{
+      districtEl.addEventListener(ev, refresh);
+      ctypeEl.addEventListener(ev, refresh);
+      saleEl.addEventListener(ev, refresh);
+      appraisedEl.addEventListener(ev, refresh);
+      ltvEl.addEventListener(ev, refresh);
+    });
+    refresh();
+  }
+
+  const shopToggle = document.getElementById('shopToggle');
+  const shopWrap = document.getElementById('shopWrap');
+  if (shopToggle && shopWrap) {
+    shopToggle.addEventListener('click', () => {
+      const open = shopWrap.style.display !== 'none';
+      shopWrap.style.display = open ? 'none' : 'block';
+      shopToggle.classList.toggle('collapsed', open);
+    });
+  }
+
+  init();
+</script>
+
+<script>
+  (function(){
+    try{
+      const ua = navigator.userAgent || '';
+      const inapp = /KAKAOTALK|FBAN|FBAV|Instagram|NAVER\(inapp\)|DaumApps|Line\//i.test(ua);
+      const banner = document.getElementById('inappBanner');
+      const btn = document.getElementById('hideBanner');
+      if (banner && inapp) banner.hidden = false;
+      if (btn) btn.addEventListener('click', ()=>{ if(banner) banner.hidden = true; });
+    }catch(e){}
+  })();
+</script>
+
+</body>
+</html>
